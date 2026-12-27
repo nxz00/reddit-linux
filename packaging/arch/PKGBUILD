@@ -1,0 +1,29 @@
+pkgname=reddit-linux-git
+pkgver=0.1.0.r1
+pkgrel=1
+pkgdesc="Unofficial Reddit desktop window with an offline reading list"
+arch=(x86_64)
+url="https://github.com/nxz00/reddit-linux"
+license=(MIT)
+depends=(qt6-base qt6-webengine gcc-libs glibc)
+makedepends=(cmake git)
+source=("reddit-linux::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd reddit-linux
+  printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S reddit-linux -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

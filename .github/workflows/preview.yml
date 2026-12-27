@@ -1,0 +1,50 @@
+name: Publish 0.1.0 preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git cmake qt6-webengine
+      - uses: actions/checkout@v4
+      - name: Build current source as an unprivileged user
+        run: |
+          useradd -m builder
+          mkdir -p /tmp/pkg/reddit-linux
+          cp main.cpp LICENSE reddit-linux.desktop CMakeLists.txt /tmp/pkg/reddit-linux/
+          tar -C /tmp/pkg -czf /tmp/pkg/reddit-linux.tar.gz reddit-linux
+          sed -e 's/pkgname=reddit-linux-git/pkgname=reddit-linux/' -e 's/pkgver=0.1.0.r1/pkgver=0.1.0/' -e '/^pkgver()/,/^}/d' -e 's/^source=.*/source=(reddit-linux.tar.gz)/' packaging/arch/PKGBUILD > /tmp/pkg/PKGBUILD
+          chown -R builder /tmp/pkg
+          su builder -c 'cd /tmp/pkg && makepkg'
+          cp /tmp/pkg/reddit-linux-0*.pkg.tar.zst .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: '*.pkg.tar.zst'
+  publish:
+    needs: arch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: arch
+      - uses: actions/download-artifact@v4
+        with:
+          name: reddit-linux-debian-amd64
+          github-token: ${{ github.token }}
+          run-id: 52179471990
+      - name: Publish tested packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.deb *.pkg.tar.zst > SHA256SUMS
+          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Reddit for Linux 0.1.0 (unofficial preview)" --notes "Arch x86_64 and Debian 13 amd64. F1 opens the menu. Ctrl+S saves selected text and Ctrl+O opens the offline library. Internet required for live Reddit. Login and media playback have not been verified. This project is independent of Reddit, Inc." *.deb *.pkg.tar.zst SHA256SUMS
