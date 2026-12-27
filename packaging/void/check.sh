@@ -1,13 +1,13 @@
-#!/bin/bash
-set -euxo pipefail
+#!/bin/sh
+set -eux
 # Use Void's disposable-container build style only inside this Docker job.
 test -f /.dockerenv
 test -d /out
 xbps-install -Syu xbps
 xbps-install -yu
-xbps-install -y base-chroot git curl grep xtools
-git clone --depth=1 https://github.com/void-linux/void-packages /void-packages
-cd /void-packages
+xbps-install -y base-chroot bash git curl grep xtools
+git clone --depth=1 https://github.com/void-linux/void-packages /repo
+cd /repo
 install -Dm644 /input/template srcpkgs/reddit-linux/template
 xlint srcpkgs/reddit-linux/template
 export XBPS_CHROOT_CMD=ethereal XBPS_ALLOW_CHROOT_BREAKOUT=yes

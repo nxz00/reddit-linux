@@ -1,13 +1,16 @@
 name: Build Linux packages
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ['.github/workflows/packages.yml']
+      - 'packaging/**'
 permissions:
   contents: read
   actions: read
 jobs:
   arch:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[arch]')
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
@@ -28,6 +31,7 @@ jobs:
           name: arch
           path: '*.pkg.tar.zst'
   void:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[void]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -36,13 +40,14 @@ jobs:
           persist-credentials: false
       - run: |
           mkdir out
-          docker run --rm -v "$PWD/packaging/void:/input:ro" -v "$PWD/out:/out" ghcr.io/void-linux/void-glibc-full bash /input/check.sh
+          docker run --rm -v "$PWD/packaging/void:/input:ro" -v "$PWD/out:/out" ghcr.io/void-linux/void-glibc-full sh /input/check.sh
       - uses: actions/upload-artifact@v4
         with:
           name: void
           path: out/*.xbps
           if-no-files-found: error
   gentoo:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gentoo]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
