@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euxo pipefail
+# Use Void's disposable-container build style only inside this Docker job.
+test -f /.dockerenv
+test -d /out
+xbps-install -Syu xbps
+xbps-install -yu
+xbps-install -y base-chroot git curl grep xtools
+git clone --depth=1 https://github.com/void-linux/void-packages /void-packages
+cd /void-packages
+install -Dm644 /input/template srcpkgs/reddit-linux/template
+xlint srcpkgs/reddit-linux/template
+export XBPS_CHROOT_CMD=ethereal XBPS_ALLOW_CHROOT_BREAKOUT=yes
+ln -s / masterdir
+xbps-uhelper arch > /.xbps_chroot_init
+./xbps-src -j2 -Q pkg reddit-linux
+xbps-install -y --repository="$PWD/hostdir/binpkgs" reddit-linux
+reddit-linux --test
+QT_QPA_PLATFORM=offscreen reddit-linux --offline-test
+cp hostdir/binpkgs/reddit-linux-0.1.1_1.x86_64.xbps /out/

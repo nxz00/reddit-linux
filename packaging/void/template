@@ -1,18 +1,15 @@
 # Template file for 'reddit-linux'
 pkgname=reddit-linux
-version=0.1.0
+version=0.1.1
 revision=1
-_commit=c970ff352e1b66b68614fbf43d1ee40cdd30d3c6
+_commit=0c14f71e46b4565eaf309b0f4bf8c837ef517c7e
 wrksrc="reddit-linux-${_commit}"
 build_style=cmake
+hostmakedepends="pkg-config qt6-base"
 makedepends="qt6-base-devel qt6-webengine-devel"
 short_desc="Unofficial Reddit desktop window with an offline reading list"
 maintainer="nxz00 <nxz00@users.noreply.github.com>"
 license="MIT"
 homepage="https://github.com/nxz00/reddit-linux"
 distfiles="https://codeload.github.com/nxz00/reddit-linux/tar.gz/${_commit}>${pkgname}-${version}.tar.gz"
-checksum=221d27923b26ee1d4d053de77bc8f0ff6dfaece6e38546220a3bbfae790457cf
-
-post_install() {
-	vlicense LICENSE
-}
+checksum=cde0c277de4801518c774674d6f649adbfa59ceb3d0a4b4ebd508c1a6fe7c3a5

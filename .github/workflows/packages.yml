@@ -1,0 +1,60 @@
+name: Build Linux packages
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/packages.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git cmake qt6-webengine
+      - uses: actions/checkout@v4
+      - name: Build current source as an unprivileged user
+        run: |
+          useradd -m builder
+          mkdir -p /tmp/pkg/reddit-linux
+          cp main.cpp LICENSE reddit-linux.desktop CMakeLists.txt /tmp/pkg/reddit-linux/
+          tar -C /tmp/pkg -czf /tmp/pkg/reddit-linux.tar.gz reddit-linux
+          sed -e 's/pkgname=reddit-linux-git/pkgname=reddit-linux/' -e 's/pkgver=0.1.1.r1/pkgver=0.1.1/' -e '/^pkgver()/,/^}/d' -e 's/^source=.*/source=(reddit-linux.tar.gz)/' packaging/arch/PKGBUILD > /tmp/pkg/PKGBUILD
+          chown -R builder /tmp/pkg
+          su builder -c 'cd /tmp/pkg && makepkg'
+          cp /tmp/pkg/reddit-linux-0*.pkg.tar.zst .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: '*.pkg.tar.zst'
+  void:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir out
+          docker run --rm -v "$PWD/packaging/void:/input:ro" -v "$PWD/out:/out" ghcr.io/void-linux/void-glibc-full bash /input/check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: void
+          path: out/*.xbps
+          if-no-files-found: error
+  gentoo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir out
+          docker create --name portage -v /var/db/repos/gentoo gentoo/portage:latest true
+          docker run --rm --volumes-from portage:ro -v "$PWD/packaging/gentoo:/overlay:ro" -v "$PWD/out:/out" gentoo/stage3:amd64-openrc bash /overlay/check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gentoo
+          path: out/*.gpkg.tar
+          if-no-files-found: error
