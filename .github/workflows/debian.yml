@@ -1,5 +1,8 @@
 name: Debian
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths: ["main.cpp", "CMakeLists.txt", "reddit-linux.desktop", ".github/workflows/debian.yml"]
 permissions:
   contents: read
 jobs:

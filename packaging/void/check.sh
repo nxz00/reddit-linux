@@ -5,7 +5,7 @@ test -f /.dockerenv
 test -d /out
 xbps-install -Syu xbps
 xbps-install -yu
-xbps-install -y base-chroot bash git curl grep xtools
+xbps-install -y base-devel bash git curl grep xtools file bsdtar gawk findutils diffutils util-linux which
 git clone --depth=1 https://github.com/void-linux/void-packages /repo
 cd /repo
 install -Dm644 /input/template srcpkgs/reddit-linux/template
