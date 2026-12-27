@@ -1,5 +1,5 @@
 pkgname=reddit-linux-git
-pkgver=0.1.0.r1
+pkgver=0.1.1.r1
 pkgrel=1
 pkgdesc="Unofficial Reddit desktop window with an offline reading list"
 arch=(x86_64)
@@ -12,7 +12,7 @@ sha256sums=('SKIP')
 
 pkgver() {
   cd reddit-linux
-  printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+  printf '0.1.1.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {

@@ -6,7 +6,11 @@ It is independent of Reddit, Inc. No Wine, API key, extension or separate accoun
 
 ## Use
 
-Press **F1** for the menu. Alt+Left and Alt+Right navigate, Alt+Home opens Reddit and Ctrl+R reloads.
+**Start without a network connection** using the launcher action **Read offline** or
+`reddit-linux --offline`. This opens a native Qt reader without creating a web profile or loading Reddit.
+Use Ctrl+F to filter saved titles. The reader works only with previously saved text.
+
+Press **F1** for the menu. Alt+Left and Alt+Right navigate, Alt+Home opens Reddit and Ctrl+R reloads. Ctrl+Plus and Ctrl+Minus zoom, Ctrl+0 resets.
 External HTTP(S) links can open in your default browser. Third-party sign-in popups may fail.
 
 Select text you are allowed to keep and press **Ctrl+S**. Press **Ctrl+O** to read or delete

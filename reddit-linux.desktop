@@ -7,3 +7,9 @@ Exec=reddit-linux
 Icon=web-browser
 Categories=Network;WebBrowser;
 StartupWMClass=reddit-linux
+Actions=Offline;
+
+[Desktop Action Offline]
+Name=Read offline
+Name[de]=Offline lesen
+Exec=reddit-linux --offline

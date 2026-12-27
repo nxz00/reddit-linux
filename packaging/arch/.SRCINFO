@@ -1,6 +1,6 @@
 pkgbase = reddit-linux-git
 	pkgdesc = Unofficial Reddit desktop window with an offline reading list
-	pkgver = 0.1.0.r1
+	pkgver = 0.1.1.r1
 	pkgrel = 1
 	url = https://github.com/nxz00/reddit-linux
 	arch = x86_64

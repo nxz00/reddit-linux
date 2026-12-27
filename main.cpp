@@ -36,41 +36,111 @@ static bool saveText(const QString &dir, const QString &text) {
            file.write(data)==data.size() && file.commit();
 }
 
-static void library(QWidget *parent, const QString &dir) {
+static bool library(QWidget *parent, const QString &dir, bool test=false) {
     QDialog dialog(parent);
+    const bool de=QLocale().language()==QLocale::German;
     dialog.setWindowTitle("Reddit · Offline");
-    dialog.resize(780,540);
+    dialog.resize(940,600);
     auto layout=new QVBoxLayout(&dialog);
+    layout->setContentsMargins(20,18,20,16);
+    layout->setSpacing(12);
+    auto heading=new QLabel(de?"Offline lesen":"Read offline");
+    auto font=heading->font();
+    font.setPointSize(18);
+    font.setBold(true);
+    heading->setFont(font);
+    layout->addWidget(heading);
+    auto search=new QLineEdit;
+    search->setClearButtonEnabled(true);
+    search->setPlaceholderText(de?"Titel durchsuchen (Strg+F)":"Search titles (Ctrl+F)");
+    layout->addWidget(search);
+    auto split=new QSplitter;
     auto list=new QListWidget;
+    list->setWordWrap(true);
+    list->setSpacing(4);
+    list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto reader=new QPlainTextEdit;
     reader->setReadOnly(true);
-    list->setMaximumHeight(150);
-    layout->addWidget(list);
-    layout->addWidget(reader);
-    auto remove=new QPushButton("Delete");
-    layout->addWidget(remove);
+    reader->document()->setDocumentMargin(16);
+    split->addWidget(list);
+    split->addWidget(reader);
+    split->setSizes({290,610});
+    split->setChildrenCollapsible(false);
+    layout->addWidget(split,1);
+    auto row=new QHBoxLayout;
+    layout->addLayout(row);
+    auto count=new QLabel;
+    row->addWidget(count);
+    row->addStretch();
+    auto remove=new QPushButton(de?"Löschen":"Delete");
+    auto close=new QPushButton(de?"Schließen":"Close");
+    remove->setAutoDefault(false);
+    close->setAutoDefault(false);
+    row->addWidget(remove);
+    row->addWidget(close);
+    QObject::connect(close,&QPushButton::clicked,&dialog,&QDialog::accept);
+    QObject::connect(new QShortcut(QKeySequence::Find,&dialog),&QShortcut::activated,search,[=]{
+        search->setFocus();
+        search->selectAll();
+    });
     QObject::connect(list,&QListWidget::currentItemChanged,&dialog,[=](QListWidgetItem *item){
         reader->clear();
+        remove->setEnabled(item!=nullptr);
         if (!item) return;
         QFile file(item->data(Qt::UserRole).toString());
         if (file.open(QIODevice::ReadOnly)) reader->setPlainText(QString::fromUtf8(file.readAll()));
+        else reader->setPlainText(file.errorString());
     });
-    QObject::connect(remove,&QPushButton::clicked,&dialog,[&]{
-        auto item=list->currentItem();
-        if (item && QMessageBox::question(&dialog,"Reddit","Delete this saved text?")==QMessageBox::Yes) {
-            if (QFile::remove(item->data(Qt::UserRole).toString())) delete item;
-            else QMessageBox::warning(&dialog,"Reddit","Could not delete file.");
-        }
-    });
-    for (auto info : QDir(dir).entryInfoList({"*.txt"},QDir::Files|QDir::NoSymLinks,QDir::Time)) {
+    for (const auto &info : QDir(dir).entryInfoList({"*.txt"},QDir::Files|QDir::NoSymLinks,QDir::Time)) {
         QFile f(info.absoluteFilePath());
         if (!f.open(QIODevice::ReadOnly)) continue;
-        auto item=new QListWidgetItem(QString::fromUtf8(f.readLine(300)).simplified(),list);
+        auto title=QString::fromUtf8(f.readLine(512)).simplified();
+        auto item=new QListWidgetItem(title,list);
+        item->setToolTip(Qt::convertFromPlainText(title));
         item->setData(Qt::UserRole,info.absoluteFilePath());
     }
-    if (list->count()) list->setCurrentRow(0);
-    else reader->setPlainText("Select text on Reddit and press Ctrl+S to read it offline.");
+    auto filter=[=]{
+        int first=-1, matches=0;
+        for (int i=0;i<list->count();++i) {
+            auto item=list->item(i);
+            bool show=item->text().contains(search->text().trimmed(),Qt::CaseInsensitive);
+            item->setHidden(!show);
+            if (show) {
+                if (first<0) first=i;
+                ++matches;
+            }
+        }
+        count->setText(QString("%1 / %2").arg(matches).arg(list->count()));
+        list->setCurrentRow(first);
+        remove->setEnabled(matches>0);
+        if (!matches) {
+            reader->clear();
+            reader->setPlaceholderText(list->count() ?
+                (de?"Keine Treffer":"No matches") :
+                (de?"Markiere online Text auf Reddit und speichere ihn mit Strg+S.":
+                    "Select text on Reddit and press Ctrl+S to read it offline."));
+        }
+    };
+    QObject::connect(search,&QLineEdit::textChanged,&dialog,filter);
+    QObject::connect(remove,&QPushButton::clicked,&dialog,[&]{
+        auto item=list->currentItem();
+        if (item && QMessageBox::question(&dialog,"Reddit",de?"Gespeicherten Text löschen?":"Delete saved text?",
+                                          QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes) {
+            if (QFile::remove(item->data(Qt::UserRole).toString())) {
+                delete item;
+                filter();
+            } else QMessageBox::warning(&dialog,"Reddit",de?"Löschen fehlgeschlagen.":"Could not delete file.");
+        }
+    });
+    filter();
+    if (test) {
+        search->setText("missing");
+        if (remove->isEnabled() || !reader->toPlainText().isEmpty()) return false;
+        search->setText("über");
+        return remove->isEnabled() && reader->toPlainText()=="Über Linux\n\nOffline";
+    }
     dialog.exec();
+    return true;
 }
 
 int main(int argc,char **argv) {
@@ -87,6 +157,18 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setApplicationName("reddit-linux");
     app.setDesktopFileName("reddit-linux");
+    const QString dir=storage()+"/offline";
+    const QString icon=storage()+"/reddit.png";
+    if (QFile::exists(icon)) app.setWindowIcon(QIcon(icon));
+    if (app.arguments().contains("--offline-test")) {
+        QTemporaryDir tmp;
+        return !(tmp.isValid() && saveText(tmp.path(),"Über Linux\n\nOffline") &&
+                 saveText(tmp.path(),"Other") && library(nullptr,tmp.path(),true));
+    }
+    if (app.arguments().contains("--offline")) {
+        library(nullptr,dir);
+        return 0;
+    }
     QWebEngineProfile profile("Reddit");
     QMainWindow window;
     window.setWindowTitle("Reddit");
@@ -95,9 +177,6 @@ int main(int argc,char **argv) {
     auto page=new Page(&profile,view);
     view->setPage(page);
     window.setCentralWidget(view);
-    const QString dir=storage()+"/offline";
-    const QString icon=storage()+"/reddit.png";
-    if (QFile::exists(icon)) window.setWindowIcon(QIcon(icon));
     QObject::connect(view,&QWebEngineView::iconChanged,&window,[&](const QIcon &i){
         if (!internal(view->url()) || i.isNull()) return;
         window.setWindowIcon(i);
@@ -129,6 +208,9 @@ int main(int argc,char **argv) {
         else QMessageBox::warning(&window,"Reddit","Could not save text.");
     });
     action("Offline library","Ctrl+O",[&]{library(&window,dir);});
+    action("Zoom in","Ctrl++",[=]{view->setZoomFactor(qMin(3.0,view->zoomFactor()+0.1));});
+    action("Zoom out","Ctrl+-",[=]{view->setZoomFactor(qMax(0.5,view->zoomFactor()-0.1));});
+    action("Reset zoom","Ctrl+0",[=]{view->setZoomFactor(1.0);});
     action("Menu","F1",[&]{menu->popup(window.mapToGlobal(QPoint(10,10)));});
     QObject::connect(window.statusBar(),&QStatusBar::messageChanged,&window,[&](QString message){
         window.statusBar()->setVisible(!message.isEmpty());
