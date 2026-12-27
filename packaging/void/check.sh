@@ -3,11 +3,15 @@ set -eux
 # Use Void's disposable-container build style only inside this Docker job.
 test -f /.dockerenv
 test -d /out
+mkdir -p /etc/xbps.d
+cp /usr/share/xbps.d/*-repository-*.conf /etc/xbps.d/
+sed -i "s/repo-default/repo-ci/g" /etc/xbps.d/*-repository-*.conf
 xbps-install -Syu xbps
 xbps-install -yu
 xbps-install -y base-devel bash git curl grep xtools file bsdtar gawk findutils diffutils util-linux which
 git clone --depth=1 https://github.com/void-linux/void-packages /repo
 cd /repo
+common/travis/set_mirror.sh
 install -Dm644 /input/template srcpkgs/reddit-linux/template
 xlint srcpkgs/reddit-linux/template
 export XBPS_CHROOT_CMD=ethereal XBPS_ALLOW_CHROOT_BREAKOUT=yes
