@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Reddit
+Comment=Unofficial Linux browser for Reddit
+Comment[de]=Inoffizieller Linux-Browser für Reddit
+Exec=reddit-linux
+Icon=web-browser
+Categories=Network;WebBrowser;
+StartupWMClass=reddit-linux
