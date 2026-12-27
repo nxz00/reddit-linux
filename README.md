@@ -43,10 +43,10 @@ not authentication. Keep the system WebEngine updated.
 
 ## Packages
 
-- [Preview downloads](https://github.com/nxz00/reddit-linux/releases) include package checksums when published.
+- [Release downloads](https://github.com/nxz00/reddit-linux/releases) include package checksums when published.
 - Arch users can review `packaging/arch/PKGBUILD` and run `makepkg -si` in that directory. Use a path without spaces. This builds the latest main branch.
 - Debian users can run `(cd build && cpack -G DEB)` on Debian or check [CI artifacts](https://github.com/nxz00/reddit-linux/actions/workflows/debian.yml).
-- Void and Gentoo recipes under packaging are experimental. They need native builds and runtime tests before submission.
+- [Void Linux and Gentoo installation guide](packaging/README.md) with instructions for native packages, the XBPS template and the Portage overlay.
 
 No distribution listing or upstream endorsement is implied. Report issues with your distribution,
 Qt version and reproduction steps. Remove account data from logs and screenshots.

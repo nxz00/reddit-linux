@@ -1,0 +1,43 @@
+name: Release 0.1.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-011.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Gather native build outputs and source recipes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir assets
+          for pair in 52181056604:reddit-linux-debian-amd64 52181692681:arch 52182321190:void 52182714290:gentoo; do
+            run=${pair%:*}
+            name=${pair#*:}
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .head_sha)
+            git diff --exit-code "$sha" HEAD -- main.cpp CMakeLists.txt LICENSE reddit-linux.desktop
+            gh run download "$run" -n "$name" -D assets
+          done
+          tar -C packaging/gentoo -czf assets/reddit-linux-0.1.1-gentoo-overlay.tar.gz metadata profiles www-client
+          tar -C packaging/void -czf assets/reddit-linux-0.1.1-void-template.tar.gz template
+          cd assets
+          test -s reddit-linux_0.1.1_amd64.deb
+          test -s reddit-linux-0.1.1-1-x86_64.pkg.tar.zst
+          test -s reddit-linux-0.1.1_1.x86_64.xbps
+          test -s reddit-linux-0.1.1*.gpkg.tar
+          sha256sum * > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Publish v0.1.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.1 --target "$GITHUB_SHA" --title "Reddit for Linux 0.1.1 · Offline reader" --notes-file packaging/RELEASE-0.1.1.md assets/*
